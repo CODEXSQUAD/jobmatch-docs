@@ -6,7 +6,6 @@
 
 | Метод и путь | Статус | Назначение |
 |---|---|---|
-| `GET /health` | Реализован | Проверяет, что backend отвечает. Подключение к БД не проверяет. |
 | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/users/me` | Реализованы | Регистрация, сессия и текущий пользователь. |
 | `GET /api/resume/me`, `PUT /api/resume/me` | Реализованы | Резюме соискателя. |
 | `GET /api/company/me`, `PUT /api/company/me` | Реализованы | Компания работодателя. |
