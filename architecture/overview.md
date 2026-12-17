@@ -64,9 +64,9 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-    apiProject[JobMatch.Api<br/>Minimal API endpoints,<br/>DTO и часть бизнес-правил]
-    applicationProject[JobMatch.Application<br/>контракты и модели запросов каталога]
-    infrastructureProject[JobMatch.Infrastructure<br/>EF Core, Identity, миграции,<br/>seed и реализация каталога]
+    apiProject[JobMatch.Api<br/>Minimal API, авторизация,<br/>HTTP-запросы и ответы]
+    applicationProject[JobMatch.Application<br/>интерфейсы сервисов и DTO]
+    infrastructureProject[JobMatch.Infrastructure<br/>реализации сервисов,<br/>EF Core, Identity, миграции и seed]
     domainProject[JobMatch.Domain<br/>сущности и перечисления]
 
     apiProject --> applicationProject
@@ -76,7 +76,7 @@ flowchart LR
     applicationProject --> domainProject
 ```
 
-Стрелки показывают фактические ссылки проектов. Текущая реализация не является строгой Clean Architecture: большинство endpoint'ов `JobMatch.Api` напрямую используют `JobMatchDbContext` из `JobMatch.Infrastructure`, и часть бизнес-правил находится в обработчиках API. Интерфейс `IVacancyCatalog` вынесен в `JobMatch.Application`, а его реализация находится в `JobMatch.Infrastructure`.
+API вызывает интерфейсы `IVacancyCatalog`, `IResumeService`, `IEmployerService` и `IApplicationService` из `JobMatch.Application`. Реализации сервисов используют EF Core в `JobMatch.Infrastructure`. Регистрация и запуск seed по-прежнему используют контекст напрямую. Переходы статусов и операции со счётом определены в `JobMatch.Domain`.
 
 ## Прохождение основного сценария
 

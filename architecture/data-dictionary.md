@@ -1,26 +1,28 @@
 # JobMatch — словарь данных
 
-**Версия:** 0.1 от 18 сентября 2026 года.
+**Версия:** 0.2 от 18 декабря 2026 года.
 
 **Связанная схема:** [ERD](erd.md).
 
-**Типы:** ориентированы на PostgreSQL и могут быть отображены в типы EF Core без изменения смысла.
+**Источник типов:** первая миграция PostgreSQL и конфигурации EF Core в backend `fbfe480`.
 
 Общие соглашения: идентификаторы — `uuid`; время — `timestamptz` в UTC; календарный день лимита — `date` по `Europe/Moscow`; строки обрезаются от пробелов; пустая строка не заменяет обязательное значение.
 
 ## User
 
-Учётная запись и роль пользователя.
+Учётная запись и роль пользователя. Физическая таблица — `users`, модель EF Core — `ApplicationUser`.
 
 | Поле | Тип | Обяз. | Ограничения и смысл |
 |---|---|---:|---|
 | `id` | `uuid` | да | PK |
-| `email` | `varchar(320)` | да | уникален без учёта регистра |
+| `email` | `citext` | да | уникален без учёта регистра |
 | `password_hash` | `varchar(500)` | да | хеш Identity; пароль не хранится |
 | `role` | `varchar(20)` | да | `Candidate` или `Employer`; после регистрации не меняется в MVP |
 | `is_active` | `boolean` | да | по умолчанию `true` |
 | `created_at` | `timestamptz` | да | время создания |
 | `updated_at` | `timestamptz` | да | время последнего изменения |
+
+ASP.NET Core Identity также хранит в `users` имена и нормализованные значения, признаки подтверждения, блокировки и штампы. `normalized_user_name` имеет уникальный индекс, `normalized_email` индексируется. Служебные таблицы `user_claim`, `user_login` и `user_token` ссылаются на `users`.
 
 ## CandidateProfile
 
@@ -76,7 +78,7 @@
 | `institution` | `varchar(250)` | да | учебное заведение |
 | `specialty` | `varchar(200)` | да | направление/специальность |
 | `degree` | `varchar(100)` | нет | степень или уровень |
-| `graduation_year` | `smallint` | нет | разумный диапазон проверяется приложением и БД |
+| `graduation_year` | `smallint` | нет | БД допускает значения от 1900 до 2100 |
 
 ## Skill
 
@@ -85,7 +87,7 @@
 | Поле | Тип | Обяз. | Ограничения и смысл |
 |---|---|---:|---|
 | `id` | `uuid` | да | PK |
-| `name` | `varchar(100)` | да | уникален без учёта регистра |
+| `name` | `citext` | да | уникален без учёта регистра, приложение проверяет длину до 100 |
 
 ## ResumeSkill
 
@@ -162,12 +164,12 @@
 | `id` | `uuid` | да | PK |
 | `candidate_profile_id` | `uuid` | да | FK → `CandidateProfile.id` |
 | `resume_id` | `uuid` | да | FK → `Resume.id`; источник снимка |
-| `vacancy_id` | `uuid` | да | FK → `Vacancy.id`; `NO ACTION` при удалении |
+| `vacancy_id` | `uuid` | да | FK → `Vacancy.id`; `RESTRICT` при удалении |
 | `idempotency_key` | `varchar(100)` | да | уникален в пределах кандидата |
 | `status` | `varchar(20)` | да | `Submitted`, `Viewed`, `Invited`, `Rejected`, `Withdrawn` |
 | `cover_letter` | `text` | нет | сопроводительное письмо |
 | `resume_snapshot` | `jsonb` | да | неизменяемые данные резюме на момент отправки |
-| `snapshot_version` | `integer` | да | версия формата; начало с `1` |
+| `snapshot_version` | `integer` | да | значение БД по умолчанию `1`; новые отклики записывают версию `2` |
 | `submitted_at`, `updated_at` | `timestamptz` | да | аудит |
 
 Уникальность `(candidate_profile_id, vacancy_id)` запрещает повторный отклик даже после отзыва. `resume_snapshot` не обновляется при изменении текущего резюме.
@@ -195,7 +197,7 @@
 |---|---|---:|---|
 | `id` | `uuid` | да | PK |
 | `candidate_profile_id` | `uuid` | да | FK → `CandidateProfile.id`, UNIQUE |
-| `period_date` | `date` | да | текущий московский календарный день |
+| `period_date` | `date` | да | московский календарный день сохранённого баланса |
 | `balance` | `integer` | да | `0 <= balance <= daily_limit` |
 | `daily_limit` | `integer` | да | положительная настройка; рабочее значение 5 |
 | `version` | `integer` | да | токен конкурентного обновления |

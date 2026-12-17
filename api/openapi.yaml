@@ -3,8 +3,8 @@ info:
   title: JobMatch API
   version: 0.1.0
   description: |
-    Рабочий контракт JobMatch для согласования frontend и backend.
-    Правила основаны на requirements/mvp.md и пока ожидают ревью команды.
+    Контракт действующего MVP JobMatch. Проектные решения описаны отдельно
+    в requirements/mvp.md.
     Статус реализации каждого пути указан в x-implementation-status.
 servers:
   - url: http://localhost:5140
@@ -30,7 +30,7 @@ paths:
       tags: [Health]
       summary: Проверить доступность API
       description: Проверяет ответ API; состояние подключения к БД не проверяется.
-      operationId: getHealth
+      operationId: Health
       x-implementation-status: implemented
       responses:
         '200':
@@ -49,7 +49,6 @@ paths:
         Возвращает только вакансии со статусом Published.
         Сортировка по publishedAt от новых к старым, затем по id для
         устойчивой пагинации. Поиск q выполняется по названию вакансии.
-        Параметры и формат ответа являются черновиком для согласования.
       operationId: listVacancies
       x-implementation-status: implemented
       parameters:
@@ -127,7 +126,7 @@ paths:
     post:
       tags: [Auth]
       summary: Зарегистрировать пользователя
-      description: Создаёт учётную запись с одной ролью Candidate или Employer.
+      description: Создаёт учётную запись с одной ролью Candidate или Employer и устанавливает cookie-сессию.
       operationId: register
       x-implementation-status: implemented
       requestBody:
@@ -185,7 +184,11 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          description: Неверные учётные данные.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
   /api/auth/logout:
     post:
       tags: [Auth]
@@ -287,6 +290,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /api/company/me:
     get:
       tags: [Company]
@@ -451,6 +456,11 @@ paths:
       responses:
         '201':
           description: Черновик создан.
+          headers:
+            Location:
+              description: Путь карточки по идентификатору вакансии. Публичная карточка появится после публикации.
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -461,6 +471,12 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Сначала нужно заполнить компанию (`company_required`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
   /api/employer/vacancies/{vacancyId}/publish:
     parameters:
       - $ref: '#/components/parameters/VacancyId'
@@ -520,7 +536,8 @@ paths:
       description: |
         Только соискатель с заполненным резюме может откликнуться на Published-вакансию.
         Один отклик и одно списание на пару кандидат–вакансия. Повтор с тем же
-        Idempotency-Key и тем же телом возвращает ранее созданный отклик.
+        Idempotency-Key для той же вакансии возвращает ранее созданный отклик.
+        Сопроводительное письмо при повторе не обновляется.
         Дневной лимит считается по календарному дню Europe/Moscow.
       operationId: createApplication
       x-implementation-status: implemented
@@ -533,6 +550,7 @@ paths:
           description: Уникальный ключ запроса в пределах соискателя.
           schema:
             type: string
+            minLength: 1
             maxLength: 100
           example: 550e8400-e29b-41d4-a716-446655440000
       requestBody:
@@ -700,6 +718,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 components:
   securitySchemes:
     cookieAuth:
@@ -733,17 +753,9 @@ components:
             code: validation_error
             message: Проверьте обязательные поля.
     Unauthorized:
-      description: Требуется вход.
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ApiError'
+      description: Требуется действующая cookie-сессия. При отказе middleware тело ответа пустое.
     Forbidden:
-      description: Роль или принадлежность ресурса не разрешает действие.
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ApiError'
+      description: Текущая роль не разрешает действие. Middleware возвращает пустое тело.
     NotFound:
       description: Ресурс не найден или недоступен пользователю.
       content:
@@ -1007,7 +1019,7 @@ components:
       additionalProperties: false
     Application:
       type: object
-      required: [id, vacancyId, status, resumeSnapshot, snapshotVersion, submittedAt]
+      required: [id, vacancyId, vacancyTitle, status, coverLetter, resumeSnapshot, snapshotVersion, submittedAt]
       properties:
         id:
           type: string
@@ -1015,6 +1027,9 @@ components:
         vacancyId:
           type: string
           format: uuid
+        vacancyTitle:
+          type: string
+          description: Название вакансии, связанной с откликом.
         status:
           type: string
           enum: [Submitted, Viewed, Invited, Rejected, Withdrawn]
