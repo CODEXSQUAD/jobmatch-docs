@@ -41,12 +41,12 @@ flowchart TB
 
     user -->|работает с интерфейсом| react
     nginx -->|отдаёт frontend<br/>http://localhost:8080| react
-    react -->|HTTP /api и /health| nginx
+    react -->|HTTP /api| nginx
     postgresVolume[(postgres_data)] --> postgres
     keysVolume[(data_protection_keys)] --> dataProtection
 ```
 
-На компьютере пользователя опубликован только порт frontend-контейнера `127.0.0.1:8080`. Браузер получает React-приложение от Nginx и отправляет запросы на тот же адрес. Nginx перенаправляет `/api/*` и `/health` к backend во внутренней сети Docker. Backend напрямую из браузера не публикуется, а PostgreSQL доступен только backend.
+На компьютере пользователя опубликован только порт frontend-контейнера `127.0.0.1:8080`. Браузер получает React-приложение от Nginx и отправляет запросы на тот же адрес. Nginx перенаправляет `/api/*` к backend во внутренней сети Docker. Backend напрямую из браузера не публикуется, а PostgreSQL доступен только backend.
 
 ## Ответственность компонентов
 

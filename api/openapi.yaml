@@ -10,8 +10,6 @@ servers:
   - url: http://localhost:5140
     description: Локальный запуск backend
 tags:
-  - name: Health
-    description: Проверка доступности API
   - name: Auth
     description: Регистрация, вход, выход и текущий пользователь
   - name: Resume
@@ -25,22 +23,6 @@ tags:
   - name: Credits
     description: Остаток бесплатных откликов
 paths:
-  /health:
-    get:
-      tags: [Health]
-      summary: Проверить доступность API
-      description: Проверяет ответ API; состояние подключения к БД не проверяется.
-      operationId: Health
-      x-implementation-status: implemented
-      responses:
-        '200':
-          description: API отвечает.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HealthResponse'
-              example:
-                status: ok
   /api/vacancies:
     get:
       tags: [Vacancies]
@@ -1060,14 +1042,6 @@ components:
         dailyLimit:
           type: integer
           minimum: 1
-      additionalProperties: false
-    HealthResponse:
-      type: object
-      required: [status]
-      properties:
-        status:
-          type: string
-          enum: [ok]
       additionalProperties: false
     WorkFormat:
       type: string
